@@ -108,7 +108,7 @@ export default function AdminUsersPage() {
             department_id: dept?.id || null,
             batch_id: batch?.id || null,
             semester: parseInt(record.semester) || null,
-            scheme: record.scheme || batch?.scheme || '2025',
+            scheme: record.scheme || batch?.scheme || '2024',
           }).eq('email', record.email)
           if (updateError) throw updateError
         } else {
@@ -122,7 +122,7 @@ export default function AdminUsersPage() {
             department_id: dept?.id || null,
             batch_id: batch?.id || null,
             semester: parseInt(record.semester) || null,
-            scheme: record.scheme || batch?.scheme || '2025',
+            scheme: record.scheme || batch?.scheme || '2024',
             is_profile_complete: false,
             skills: [],
           })

@@ -182,8 +182,6 @@ npm run start
 
 - No SQL migrations or RLS policies in the repo. Check them in Supabase.
 - `docs/DB_SCHEMA.md` and `docs/MVP_SCOPE.md` are old. They list 7 tables and an Express API on port 4000. Both are out of date.
-- The scheme value `2025` appears in some admin pages but the type `Scheme` allows only `2019` and `2024`.
 - `profiles.activity_points_total` is never updated. The app calculates totals from `activity_point_records`.
 - `frontend/components/Navbar.tsx` is not used. It links to `/explore`, which does not exist.
-- The admin sidebar links to `/admin/reports`, but the report page is at `/admin/ktu-rules/reports`.
 - Faculty approval recalculates points. There is no field to override points by hand.
