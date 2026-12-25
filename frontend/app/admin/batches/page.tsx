@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { supabase, type Scheme } from '@/lib/supabase'
 import Sidebar from '@/components/Sidebar'
 
 export default function AdminBatchesPage() {
@@ -15,7 +15,7 @@ export default function AdminBatchesPage() {
   const [name, setName] = useState('')
   const [deptId, setDeptId] = useState('')
   const [semester, setSemester] = useState('1')
-  const [scheme, setScheme] = useState<'2019' | '2025'>('2025')
+  const [scheme, setScheme] = useState<Scheme>('2024')
   const [academicYear, setAcademicYear] = useState('')
   const [coordinatorId, setCoordinatorId] = useState('')
 
@@ -120,8 +120,8 @@ export default function AdminBatchesPage() {
                 </div>
                 <div className="input-group">
                   <label className="input-label">KTU Scheme</label>
-                  <select className="input" value={scheme} onChange={e => setScheme(e.target.value as any)}>
-                    <option value="2025">2025</option>
+                  <select className="input" value={scheme} onChange={e => setScheme(e.target.value as Scheme)}>
+                    <option value="2024">2024</option>
                     <option value="2019">2019</option>
                   </select>
                 </div>
