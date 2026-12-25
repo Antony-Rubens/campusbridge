@@ -79,7 +79,7 @@ npm install
 
 ### 3. Add environment variables
 
-Create the file `frontend/.env.local`:
+Copy `frontend/.env.example` to `frontend/.env.local` and fill in the values:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
@@ -171,7 +171,7 @@ npm run start
 
 ## Login Notes
 
-- Only Google sign-in is active now. The old magic-link form (`frontend/components/Authform.tsx`) is not used.
+- Only Google sign-in is active now. There is no magic-link login.
 - The role cards on `/` are only a guide for the user.
   The real role comes from `profiles.role` in the database after login.
 - New accounts need a profile row. Admins can create profiles with the CSV import on `/admin/users`.
@@ -180,8 +180,8 @@ npm run start
 
 ## Known Gaps
 
-- No SQL migrations or RLS policies in the repo. Check them in Supabase.
-- `docs/DB_SCHEMA.md` and `docs/MVP_SCOPE.md` are old. They list 7 tables and an Express API on port 4000. Both are out of date.
+- No SQL migrations or RLS policies in the repo. Check them in Supabase. Run `docs/db/inspect.sql` to inspect them.
+- `docs/DB_SCHEMA.md` is based on the frontend code. Confirm it against the live database.
 - `profiles.activity_points_total` is never updated. The app calculates totals from `activity_point_records`.
-- `frontend/components/Navbar.tsx` is not used. It links to `/explore`, which does not exist.
 - Faculty approval recalculates points. There is no field to override points by hand.
+- No automated tests or CI yet.

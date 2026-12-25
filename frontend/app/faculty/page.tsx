@@ -103,21 +103,19 @@ export default function FacultyPage() {
       if (certError) throw new Error(`Failed to update certificate status: ${certError.message}`)
 
       // 3. Send the notification
-      const { error: notifError } = await supabase.from('notifications').insert({
+      await supabase.from('notifications').insert({
         profile_id: cert.profile_id,
         type: 'certificate_approved',
         title: 'Certificate Approved',
         body: `Your certificate "${cert.title}" was approved. You earned ${suggestedPoints} activity points.`,
         related_id: cert.id,
       })
-      if (notifError) console.warn('Notification failed:', notifError.message)
 
       // 4. Update UI ONLY if DB calls succeed
       setPending(prev => prev.filter(c => c.id !== cert.id))
       setRecentlyReviewed(prev => [{ ...cert, status: 'approved', awarded_points: suggestedPoints }, ...prev])
 
     } catch (e: any) {
-      console.error('Approve error:', e)
       alert(`Approval failed: ${e.message}`)
     } finally {
       setReviewingId(null)
@@ -143,20 +141,18 @@ export default function FacultyPage() {
       }).eq('id', cert.id)
       if (certError) throw new Error(`Failed to update certificate: ${certError.message}`)
 
-      const { error: notifError } = await supabase.from('notifications').insert({
+      await supabase.from('notifications').insert({
         profile_id: cert.profile_id,
         type: 'certificate_rejected',
         title: 'Certificate Rejected',
         body: `Your certificate "${cert.title}" was rejected. Reason: ${remarks[cert.id]}`,
         related_id: cert.id,
       })
-      if (notifError) console.warn('Notification failed:', notifError.message)
 
       setPending(prev => prev.filter(c => c.id !== cert.id))
       setRecentlyReviewed(prev => [{ ...cert, status: 'rejected' }, ...prev])
 
     } catch (e: any) {
-      console.error('Reject error:', e)
       alert(`Rejection failed: ${e.message}`)
     } finally {
       setReviewingId(null)

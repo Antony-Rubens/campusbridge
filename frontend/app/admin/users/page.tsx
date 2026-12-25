@@ -18,24 +18,11 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      console.log('Current user:', user?.id, user?.email)
-
-      const result = await supabase
-        .from('profiles')
-        .select('id, full_name, role')
-        .limit(5)
-      console.log('Profiles test - status:', result.status, 'statusText:', result.statusText)
-      console.log('Profiles test - data:', result.data)
-      console.log('Profiles test - error:', JSON.stringify(result.error))
-
-      const [{ data: u, error: uErr }, { data: b }, { data: d }] = await Promise.all([
+      const [{ data: u }, { data: b }, { data: d }] = await Promise.all([
         supabase.from('profiles').select('id, full_name, email, role, roll_number, semester, scheme, department_id, batch_id, departments(name), batches!profiles_batch_id_fkey(name)').order('full_name').limit(500),
         supabase.from('batches').select('id, name, department_id, scheme, semester').order('name'),
         supabase.from('departments').select('id, name, code').order('name'),
       ])
-      if (uErr) console.error('Users fetch error:', JSON.stringify(uErr))
-      console.log('Users count:', u?.length)
       setUsers(u || [])
       setBatches(b || [])
       setDepartments(d || [])
