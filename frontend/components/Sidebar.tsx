@@ -38,7 +38,7 @@ const adminNav: NavItem[] = [
   { href: '/admin/users',       label: 'Users',          icon: <Icon d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2 M23 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75" /> },
   { href: '/admin/communities', label: 'Communities',    icon: <Icon d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2 M23 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75" /> },
   { href: '/admin/ktu-rules',   label: 'KTU Rules',      icon: <Icon d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /> },
-  { href: '/admin/reports',     label: 'Reports',        icon: <Icon d="M18 20V10 M12 20V4 M6 20v-6" /> },
+  { href: '/admin/ktu-rules/reports', label: 'Reports',      icon: <Icon d="M18 20V10 M12 20V4 M6 20v-6" /> },
 ]
 
 export default function Sidebar() {
