@@ -181,7 +181,8 @@ npm run start
 ## Known Gaps
 
 - No SQL migrations in the repo yet. The real schema, RLS policies, functions and gaps are listed in `docs/DB_SCHEMA.md`.
-- Critical DB gaps (Phase 1): RLS is off on `certificates`, `activity_point_records` and `ktu_rules`; `profiles` update policy lets any user edit any profile; `batches.scheme` CHECK allows `2025` but the app uses `2024`; `events.activity_level` CHECK lacks `zonal` and `state`.
+- Phase 1 DB fixes are applied: RLS is on for all tables, policies and constraints fixed, unsafe functions secured. See `supabase/README.md`.
+- Still open: no baseline migration for a fresh DB; admin CSV new-user insert fails (`profiles.id` FK to `auth.users`); unused legacy tables/functions remain.
 - `docs/db/inspect.sql` holds the read-only inspection queries.
 - Faculty approval recalculates points. There is no field to override points by hand.
 - No automated tests or CI yet.

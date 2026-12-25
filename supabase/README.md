@@ -4,7 +4,9 @@ These SQL files fix the gaps found in the live Supabase project
 (`xqwfruznuwqkfmbbjhuk`). They are written from `docs/DB_SCHEMA.md` and the
 inspection queries in `docs/db/inspect.sql`.
 
-**Status: NOT APPLIED.** Review the SQL before you run it.
+**Status: APPLIED to project `xqwfruznuwqkfmbbjhuk` on 2026-12-25.**
+All 4 files ran in one session. A 46-case SQL policy test passed 100%.
+Manual browser tests (Google login flows) were not run; see "Verification" below.
 
 ## Files (run in this order)
 
@@ -58,7 +60,35 @@ npx supabase db push
   - Admin KTU rules edit
   - Notifications show for approve/reject, community approval, scout invite
 
-## After applying
+## Verification (2026-12-25, after apply)
 
-Update the RLS section in `docs/DB_SCHEMA.md` and remove the fixed items from
-"Problems found". Write a baseline migration for a fresh database in Phase 2.
+DB checks made with read-only queries:
+- RLS is ON for `certificates`, `activity_point_records`, `ktu_rules`.
+- Policy counts: profiles 4, community_members 4, certificates 3, activity_point_records 2, ktu_rules 4, notifications 3, event_registrations 3.
+- `batches.scheme` CHECK is `2019 | 2024`; the 2 old `2025` batches are now `2024`.
+- `events.activity_level` CHECK includes `zonal` and `state`.
+- Secured functions exist with `search_path = ''`; `calculate_suggested_points` is dropped.
+- Storage policies on `objects`: `cert_upload`, `cert_view`, `cert_delete` for `authenticated`; loose upload/read policies removed.
+
+Policy tests run in SQL as simulated users (JWT claims + `authenticated`/`anon` role, with rollback):
+46 of 46 passed. Covered: profile self-edit and role-change block, profile
+isolation, community join/leave, admin role restrictions, cross-community admin
+block, certificate insert/update/read rules, faculty coordinator vs other
+faculty, point records, ktu_rules read/edit, event create with zonal/state,
+batch create 2024 and reject 2025, notifications by coordinator/admin/inviter
+and blocks, storage own-folder upload and view isolation, secured functions.
+
+Not covered (needs a browser with real Google accounts): login page and OAuth
+callback, UI rendering, file picker upload end to end. Test those by hand.
+
+## Still open after Phase 1
+
+- No baseline migration for a fresh database (Phase 2).
+- `handle_new_user()` and `create_activity_summary()` are still executable by
+  `anon`, but they return `trigger` and cannot be called as RPC. No action needed.
+- Legacy unused tables stay: `activity_point_summary`, `audit_log`,
+  `faculty_coordinator_requests`.
+- Admin CSV import inserts profiles with `crypto.randomUUID()`; `profiles.id`
+  has FK to `auth.users`, so new-user inserts fail. Fix in Phase 2.
+- `docs/DB_SCHEMA.md` has the pre-fix inspection notes; see this file and the
+  migrations for the current policy set.

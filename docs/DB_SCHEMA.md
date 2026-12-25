@@ -3,6 +3,11 @@
 Last updated: December 2026
 Checked against the live Supabase project `xqwfruznuwqkfmbbjhuk` (the project in `frontend/.env.local`).
 
+> **Phase 1 applied on 2026-12-25.** RLS is now on for all tables. The policy,
+> constraint and function fixes are in `supabase/migrations/`. The sections below
+> marked "as found" describe the pre-fix inspection. For the current policy set,
+> read the migrations and `supabase/README.md`.
+
 This file is the reference for the real database. It comes from read-only catalog queries
 (see `docs/db/inspect.sql`).
 
@@ -144,7 +149,7 @@ All tables use `extensions.uuid_generate_v4()` or `gen_random_uuid()` for `id` u
 - `sub_activity_name` text
 - `event_level` text, CHECK `college | zonal | state | national | international`
 - `achievement_type` text, CHECK `participation | winner_single | winner_group | fixed | tier_1 | tier_2 | tier_3 | first_prize | second_prize | third_prize`
-- RLS: **OFF** (policies exist but do not apply while RLS is off)
+- RLS: **on** since Phase 1 (was off). Policies: select own/coordinator/admin, insert own pending, update coordinator/admin.
 
 ### 10. `ktu_rules`
 - `id` uuid PK
@@ -162,7 +167,7 @@ All tables use `extensions.uuid_generate_v4()` or `gen_random_uuid()` for `id` u
 - `max_points` int NOT NULL
 - `notes` text
 - `created_at` timestamptz
-- RLS: **OFF**, and there are **no policies**
+- RLS: **on** since Phase 1 (was off, no policies). Policies: select for authenticated; insert/update/delete for system_admin.
 - Data: 35 rules for `2019` (6 segments), 63 rules for `2024` (3 groups)
 
 ### 11. `activity_point_records`
@@ -176,7 +181,7 @@ All tables use `extensions.uuid_generate_v4()` or `gen_random_uuid()` for `id` u
 - `approved_by` uuid FK → `profiles` (SET NULL)
 - `created_at` timestamptz
 - `group_number` int, `segment` text, `sub_activity_code` text, `event_level` text, `achievement_type` text
-- RLS: **OFF** (policies exist but do not apply while RLS is off)
+- RLS: **on** since Phase 1 (was off). Policies kept: `apt_select` and `apt_insert`; legacy open policy removed.
 
 ### 12. `notifications`
 - `id` uuid PK
@@ -243,14 +248,14 @@ All tables use `extensions.uuid_generate_v4()` or `gen_random_uuid()` for `id` u
 | scout_invites | `scout_invites_select` SELECT invited or inviter; `scout_invites_insert` INSERT own `invited_by`; `scout_invites_update` UPDATE invited student |
 | activity_point_summary, audit_log, faculty_coordinator_requests | none |
 
-### Tables with RLS disabled (OPEN to anon/authenticated API calls)
+### Tables with RLS disabled (as found before Phase 1)
 
 - `certificates`
 - `activity_point_records`
 - `ktu_rules`
 
-These three tables have policies defined (except `ktu_rules`), but Supabase does not
-apply policies while RLS is off. Any user with the anon key can read and write them.
+These three tables were open to anon/authenticated API calls. Phase 1 turned RLS
+on for all three and added the missing policies.
 
 ---
 
@@ -284,7 +289,10 @@ Trigger list: only `on_auth_user_created` on `auth.users`.
 
 ---
 
-## Problems found (to fix in Phase 1)
+## Problems found (Phase 1: fixed and applied on 2026-12-25)
+
+All 11 items below were fixed in `supabase/migrations/`. Verified by 46 SQL policy
+tests (all passed). See `supabase/README.md`.
 
 1. **RLS off** on `certificates`, `activity_point_records`, `ktu_rules`. Any anon-key client can read and write them.
 2. `profiles_update_own`: UPDATE qual and check are `true`. Any logged-in user can update **any** profile, including setting their own `role` to `system_admin`. Critical.
