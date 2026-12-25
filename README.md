@@ -180,9 +180,12 @@ npm run start
 
 ## Known Gaps
 
-- No SQL migrations in the repo yet. The real schema, RLS policies, functions and gaps are listed in `docs/DB_SCHEMA.md`.
+- No SQL migrations for a fresh DB yet. The real schema, RLS policies, functions and gaps are listed in `docs/DB_SCHEMA.md`.
 - Phase 1 DB fixes are applied: RLS is on for all tables, policies and constraints fixed, unsafe functions secured. See `supabase/README.md`.
-- Still open: no baseline migration for a fresh DB; admin CSV new-user insert fails (`profiles.id` FK to `auth.users`); unused legacy tables/functions remain.
+- Phase 2 is in the code: server Supabase client (`frontend/lib/supabase/server.ts`), server guards for `/admin` and `/faculty`, checked admin API routes under `frontend/app/api/admin/users/`, and input checks in `frontend/lib/validation.ts`.
+- Phase 2 DB file `supabase/migrations/20261226000001_allow_pending_profiles.sql` is applied. Admin CSV import now works for new emails (pending profile, linked on first login).
+- Still open: no baseline migration for a fresh DB; unused legacy tables/functions remain.
+- Deploy steps for your own Vercel project are in `docs/DEPLOY.md`.
 - `docs/db/inspect.sql` holds the read-only inspection queries.
 - Faculty approval recalculates points. There is no field to override points by hand.
 - No automated tests or CI yet.

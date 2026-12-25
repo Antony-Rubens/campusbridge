@@ -31,6 +31,8 @@ All tables use `extensions.uuid_generate_v4()` or `gen_random_uuid()` for `id` u
 
 ### 1. `profiles`
 - `id` uuid PK, FK → `auth.users.id` ON DELETE CASCADE
+  (Phase 2 file `20261226000001_allow_pending_profiles.sql` dropped this FK on
+  2026-12-26 so admin CSV import can create pending profiles before first login)
 - `full_name` text NOT NULL default `''`
 - `email` text NOT NULL default `''`, UNIQUE
 - `role` text NOT NULL default `'student'`, CHECK `student | faculty | system_admin`
@@ -48,6 +50,7 @@ All tables use `extensions.uuid_generate_v4()` or `gen_random_uuid()` for `id` u
 - `created_at` timestamptz
 - RLS: **on**
 - Triggers: `on_auth_user_created` on `auth.users` runs `handle_new_user()` and inserts `(id, email)`.
+  Phase 2 file changes it to move a pending profile with the same email to the new auth user id.
 
 ### 2. `departments`
 - `id` uuid PK

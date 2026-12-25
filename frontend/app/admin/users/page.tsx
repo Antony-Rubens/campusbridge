@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import Sidebar from '@/components/Sidebar'
 
@@ -13,23 +13,26 @@ export default function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState('')
   const [csvStatus, setCsvStatus] = useState('')
   const [csvError, setCsvError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [savingRoleId, setSavingRoleId] = useState('')
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    const load = async () => {
-      const [{ data: u }, { data: b }, { data: d }] = await Promise.all([
-        supabase.from('profiles').select('id, full_name, email, role, roll_number, semester, scheme, department_id, batch_id, departments(name), batches!profiles_batch_id_fkey(name)').order('full_name').limit(500),
-        supabase.from('batches').select('id, name, department_id, scheme, semester').order('name'),
-        supabase.from('departments').select('id, name, code').order('name'),
-      ])
-      setUsers(u || [])
-      setBatches(b || [])
-      setDepartments(d || [])
-      setLoading(false)
-    }
-    load()
+  const load = useCallback(async () => {
+    const [{ data: u }, { data: b }, { data: d }] = await Promise.all([
+      supabase.from('profiles').select('id, full_name, email, role, roll_number, semester, scheme, department_id, batch_id, departments(name), batches!profiles_batch_id_fkey(name)').order('full_name').limit(500),
+      supabase.from('batches').select('id, name, department_id, scheme, semester').order('name'),
+      supabase.from('departments').select('id, name, code').order('name'),
+    ])
+    setUsers(u || [])
+    setBatches(b || [])
+    setDepartments(d || [])
+    setLoading(false)
   }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
 
   const filtered = users.filter(u => {
     const matchSearch = !search ||
@@ -41,8 +44,21 @@ export default function AdminUsersPage() {
   })
 
   const handleRoleChange = async (userId: string, newRole: string) => {
-    await supabase.from('profiles').update({ role: newRole }).eq('id', userId)
-    setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u))
+    setActionError(''); setSavingRoleId(userId)
+    try {
+      const res = await fetch('/api/admin/users/role', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, role: newRole }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not update the role.')
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u))
+    } catch (e: any) {
+      setActionError(e.message || 'Could not update the role.')
+    } finally {
+      setSavingRoleId('')
+    }
   }
 
   const downloadTemplate = () => {
@@ -61,72 +77,32 @@ export default function AdminUsersPage() {
     if (!file) return
     setUploading(true); setCsvStatus(''); setCsvError('')
 
-    const text = await file.text()
-    const lines = text.trim().split('\n')
-    const headers = lines[0].split(',').map(h => h.trim().toLowerCase())
-    const rows = lines.slice(1)
+    try {
+      if (file.size > 1_000_000) throw new Error('CSV file is too large.')
+      const text = await file.text()
 
-    let created = 0; let failed = 0; const errors: string[] = []
+      const res = await fetch('/api/admin/users/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ csv: text }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Upload failed.')
 
-    for (const row of rows) {
-      if (!row.trim()) continue
-      const vals = row.split(',').map(v => v.trim())
-      const record: any = {}
-      headers.forEach((h, i) => record[h] = vals[i] || '')
-
-      if (!record.email) { failed++; errors.push(`Row missing email: ${row}`); continue }
-
-      const dept = departments.find(d => d.code.toLowerCase() === record.department_code?.toLowerCase())
-      const batch = record.role === 'student'
-        ? batches.find(b => b.department_id === dept?.id && b.semester === parseInt(record.semester || '1'))
-        : null
-
-      try {
-        // Check if profile already exists with this email
-        const { data: existing } = await supabase
-          .from('profiles').select('id').eq('email', record.email).maybeSingle()
-
-        if (existing?.id) {
-          // Update existing profile
-          const { error: updateError } = await supabase.from('profiles').update({
-            full_name: record.full_name,
-            role: record.role || 'student',
-            roll_number: record.roll_number || null,
-            department_id: dept?.id || null,
-            batch_id: batch?.id || null,
-            semester: parseInt(record.semester) || null,
-            scheme: record.scheme || batch?.scheme || '2024',
-          }).eq('email', record.email)
-          if (updateError) throw updateError
-        } else {
-          // Insert new profile with generated UUID
-          const { error: insertError } = await supabase.from('profiles').insert({
-            id: crypto.randomUUID(),
-            full_name: record.full_name,
-            email: record.email,
-            role: record.role || 'student',
-            roll_number: record.roll_number || null,
-            department_id: dept?.id || null,
-            batch_id: batch?.id || null,
-            semester: parseInt(record.semester) || null,
-            scheme: record.scheme || batch?.scheme || '2024',
-            is_profile_complete: false,
-            skills: [],
-          })
-          if (insertError) throw insertError
-        }
-        created++
-      } catch (err: any) {
-        failed++
-        errors.push(`${record.email}: ${err.message}`)
+      const failed = data.failed || 0
+      setCsvStatus(`✓ ${data.created || 0} created, ${data.updated || 0} updated.${failed > 0 ? ` ${failed} failed.` : ''}`)
+      const errs: string[] = Array.isArray(data.errors) ? data.errors : []
+      if (errs.length) {
+        const more = (data.errorCount || errs.length) - errs.length
+        setCsvError(errs.join('\n') + (more > 0 ? `\n...and ${more} more` : ''))
       }
+      await load()
+    } catch (err: any) {
+      setCsvError(err.message || 'Upload failed.')
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
     }
-
-    setCsvStatus(`✓ ${created} profiles created/updated. ${failed > 0 ? `${failed} failed.` : ''}`)
-    if (errors.length) setCsvError(errors.slice(0, 3).join('\n') + (errors.length > 3 ? `\n...and ${errors.length - 3} more` : ''))
-    setUploading(false)
-    if (fileRef.current) fileRef.current.value = ''
-    window.location.reload()
   }
 
   return (
@@ -160,7 +136,16 @@ export default function AdminUsersPage() {
           <p style={{ fontSize: '11px', color: 'var(--text-3)', marginTop: '10px' }}>
             CSV columns: full_name, email, roll_number, department_code, semester, academic_year, scheme, role
           </p>
+          <p style={{ fontSize: '11px', color: 'var(--text-3)', marginTop: '4px' }}>
+            New emails get a pending profile. The person can sign in with Google after that.
+          </p>
         </div>
+
+        {actionError && (
+          <div style={{ background: 'var(--red-glow)', borderRadius: 'var(--radius-sm)', padding: '10px 14px', fontSize: '12px', color: 'var(--red)', marginBottom: '16px' }}>
+            {actionError}
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
           <input className="input" placeholder="Search name, email or roll number..." value={search} onChange={e => setSearch(e.target.value)} style={{ maxWidth: '280px' }} />
@@ -190,8 +175,7 @@ export default function AdminUsersPage() {
                 <div style={{ fontSize: '12px', color: 'var(--text-2)' }}>{u.departments?.name || '—'}</div>
                 <div style={{ fontSize: '12px', color: 'var(--text-2)', fontFamily: 'monospace' }}>{u.roll_number || '—'}</div>
                 <div style={{ fontSize: '12px', color: 'var(--text-2)' }}>{u.batches?.name || '—'}</div>
-                <select className="input" value={u.role} onChange={e => handleRoleChange(u.id, e.target.value)} style={{ fontSize: '11px', padding: '4px 8px' }}>
-                  <option value="student">Student</option>
+                <select className="input" value={u.role} onChange={e => handleRoleChange(u.id, e.target.value)} disabled={savingRoleId === u.id} style={{ fontSize: '11px', padding: '4px 8px' }}>                  <option value="student">Student</option>
                   <option value="faculty">Faculty</option>
                   <option value="system_admin">Admin</option>
                 </select>

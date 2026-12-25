@@ -24,6 +24,10 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
 
+  // API route handlers check the session and role themselves
+  // (see `requireApiRole` in lib/supabase/server.ts).
+  if (pathname.startsWith('/api/')) return supabaseResponse
+
   const publicRoutes = ['/', '/auth/callback']
   if (publicRoutes.includes(pathname)) return supabaseResponse
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase, SKILLS_LIST } from '@/lib/supabase'
+import { isGithubUrl, isLinkedinUsername, isPhoneNumber } from '@/lib/validation'
 import Sidebar from '@/components/Sidebar'
 
 export default function Page() {
@@ -62,10 +63,17 @@ export default function Page() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('Not authenticated')
 
+      const gh = github.trim()
+      const li = linkedin.trim()
+      const ph = phone.trim()
+      if (ph && !isPhoneNumber(ph)) throw new Error('Phone number must have 7 to 16 digits. Example: +91 98765 43210')
+      if (gh && !isGithubUrl(gh)) throw new Error('GitHub URL must look like https://github.com/username')
+      if (li && !isLinkedinUsername(li)) throw new Error('LinkedIn username must be 3 to 100 letters, numbers or hyphens')
+
       const updates: any = {
-        github_url: github || null,
-        linkedin_url: linkedin || null,
-        phone: phone || null,
+        github_url: gh || null,
+        linkedin_url: li || null,
+        phone: ph || null,
       }
 
       // Only students can update skills and coordinator

@@ -1,27 +1,12 @@
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { createServerSupabase } from '@/lib/supabase/server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
 
   if (code) {
-    const cookieStore = await cookies()
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return cookieStore.getAll() },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
-          },
-        },
-      }
-    )
+    const supabase = await createServerSupabase()
 
     const { data: { session }, error } = await supabase.auth.exchangeCodeForSession(code)
 
@@ -36,7 +21,9 @@ export async function GET(request: Request) {
         .eq('id', userId)
         .single()
 
-      // Fall back to email match (pre-created profiles from CSV)
+      // Fall back to email match (pre-created profiles from CSV).
+      // New auth users are linked to a pending profile by the database
+      // trigger `handle_new_user`. This read covers older pending rows.
       if (!profile && userEmail) {
         const { data: byEmail } = await supabase
           .from('profiles')
@@ -44,14 +31,7 @@ export async function GET(request: Request) {
           .eq('email', userEmail)
           .single()
 
-        if (byEmail) {
-          // Update the pre-created profile id to match real auth UUID
-          await supabase
-            .from('profiles')
-            .update({ id: userId })
-            .eq('email', userEmail)
-          profile = { ...byEmail, id: userId }
-        }
+        if (byEmail) profile = byEmail
       }
 
       if (!profile) {

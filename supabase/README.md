@@ -4,9 +4,13 @@ These SQL files fix the gaps found in the live Supabase project
 (`xqwfruznuwqkfmbbjhuk`). They are written from `docs/DB_SCHEMA.md` and the
 inspection queries in `docs/db/inspect.sql`.
 
-**Status: APPLIED to project `xqwfruznuwqkfmbbjhuk` on 2026-12-25.**
+**Status: files 1-4 APPLIED to project `xqwfruznuwqkfmbbjhuk` on 2026-12-25.**
 All 4 files ran in one session. A 46-case SQL policy test passed 100%.
 Manual browser tests (Google login flows) were not run; see "Verification" below.
+
+**Phase 2 file 5 is APPLIED to project `xqwfruznuwqkfmbbjhuk` on 2026-12-26.**
+Verified after apply: FK `profiles_id_fkey` removed, `handle_new_user` updated
+with a fixed `search_path`, link logic tested inside a rolled-back transaction.
 
 ## Files (run in this order)
 
@@ -31,6 +35,11 @@ Manual browser tests (Google login flows) were not run; see "Verification" below
    - Rewrites the `certificates` bucket policies to match the real object path
      `certificates/<user-id>/<file>`.
    - Drops the loose "Allow authenticated uploads ..." policies.
+5. `migrations/20261226000001_allow_pending_profiles.sql` (Phase 2, APPLIED)
+   - Drops the FK `profiles.id -> auth.users.id`. An admin CSV import can now
+     create a pending profile (random id) before the person signs in.
+   - Updates `handle_new_user()`: on the first Google sign-in, a pending profile
+     with the same email takes the new auth user id. Else a new row is inserted.
 
 ## How to apply (after review)
 
@@ -88,7 +97,6 @@ callback, UI rendering, file picker upload end to end. Test those by hand.
   `anon`, but they return `trigger` and cannot be called as RPC. No action needed.
 - Legacy unused tables stay: `activity_point_summary`, `audit_log`,
   `faculty_coordinator_requests`.
-- Admin CSV import inserts profiles with `crypto.randomUUID()`; `profiles.id`
-  has FK to `auth.users`, so new-user inserts fail. Fix in Phase 2.
+- Admin CSV import fix is in file 5 (applied).
 - `docs/DB_SCHEMA.md` has the pre-fix inspection notes; see this file and the
   migrations for the current policy set.
