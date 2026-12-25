@@ -23,7 +23,6 @@ export default function AdminKtuRulesPage() {
 
       if (fetchError) {
         setError(`Failed to load rules: ${fetchError.message}`)
-        console.error('Fetch error:', fetchError)
       } else {
         setRules(data || [])
       }
