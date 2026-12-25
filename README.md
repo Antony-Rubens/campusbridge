@@ -180,8 +180,8 @@ npm run start
 
 ## Known Gaps
 
-- No SQL migrations or RLS policies in the repo. Check them in Supabase. Run `docs/db/inspect.sql` to inspect them.
-- `docs/DB_SCHEMA.md` is based on the frontend code. Confirm it against the live database.
-- `profiles.activity_points_total` is never updated. The app calculates totals from `activity_point_records`.
+- No SQL migrations in the repo yet. The real schema, RLS policies, functions and gaps are listed in `docs/DB_SCHEMA.md`.
+- Critical DB gaps (Phase 1): RLS is off on `certificates`, `activity_point_records` and `ktu_rules`; `profiles` update policy lets any user edit any profile; `batches.scheme` CHECK allows `2025` but the app uses `2024`; `events.activity_level` CHECK lacks `zonal` and `state`.
+- `docs/db/inspect.sql` holds the read-only inspection queries.
 - Faculty approval recalculates points. There is no field to override points by hand.
 - No automated tests or CI yet.
