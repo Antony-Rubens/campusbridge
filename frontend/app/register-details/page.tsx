@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase, SKILLS_LIST } from '@/lib/supabase'
+import { isGithubUrl, isLinkedinUsername } from '@/lib/validation'
 
 export default function RegisterDetails() {
   const router = useRouter()
@@ -54,11 +55,16 @@ export default function RegisterDetails() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('Not authenticated')
 
+      const gh = github.trim()
+      const li = linkedin.trim()
+      if (gh && !isGithubUrl(gh)) throw new Error('GitHub URL must look like https://github.com/username')
+      if (li && !isLinkedinUsername(li)) throw new Error('LinkedIn username must be 3 to 100 letters, numbers or hyphens')
+
       const { error } = await supabase
         .from('profiles')
         .update({
-          github_url: github,
-          linkedin_url: linkedin,
+          github_url: gh || null,
+          linkedin_url: li || null,
           skills: selectedSkills,
           is_profile_complete: true,
         })

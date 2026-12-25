@@ -112,7 +112,7 @@ export default function AdminDashboard() {
           <Link href="/admin/users" className="btn btn-ghost">Users & Bulk Upload</Link>
           <Link href="/admin/communities" className="btn btn-ghost">Community Approvals</Link>
           <Link href="/admin/ktu-rules" className="btn btn-ghost">KTU Rules</Link>
-          <Link href="/admin/reports" className="btn btn-ghost">Reports</Link>
+          <Link href="/admin/ktu-rules/reports" className="btn btn-ghost">Reports</Link>
         </div>
       </main>
     </div>
