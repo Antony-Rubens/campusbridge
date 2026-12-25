@@ -33,10 +33,17 @@ export default function LandingPage() {
     if (!selectedRole) return
     setLoading(true); setError('')
     try {
+      // Clear any old session so a different Google account can sign in.
+      await supabase.auth.signOut()
       localStorage.setItem('intended_role', selectedRole)
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          // Always show the Google account chooser. Without this, Google
+          // reuses the last signed-in account (for example the admin).
+          queryParams: { prompt: 'select_account' },
+        },
       })
       if (error) throw error
     } catch (e: any) {
